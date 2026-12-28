@@ -1,0 +1,33 @@
+{
+  "skills": {
+    "opencode-v2-plugins": {
+      "commit": "ec106546b15858f7e6d5d79f2532c44de7548aea",
+      "computedHash": "e9274ee89c0e76b30b855ba0cb60f5e011def6920e9e9dee58d503dc821ab77b",
+      "skillPath": "skills/opencode-v2-plugins/SKILL.md",
+      "source": "involvex/opencodev2-skills",
+      "sourceType": "github"
+    },
+    "opencode-v2-plugins-effect": {
+      "commit": "ec106546b15858f7e6d5d79f2532c44de7548aea",
+      "computedHash": "a855598da42aa145033aa06136eb7eaad4478fa00f70b290da7a7833f4db0db9",
+      "skillPath": "skills/opencode-v2-plugins-effect/SKILL.md",
+      "source": "involvex/opencodev2-skills",
+      "sourceType": "github"
+    },
+    "typescript-advanced-types": {
+      "commit": "6bd882757248cbe78282d8625b61fec169bf3045",
+      "computedHash": "b5d0037172e60e7a98f18d6689e0059f247e46fc8e3f75333f5dee1042eb6b81",
+      "skillPath": "plugins/javascript-typescript/skills/typescript-advanced-types/SKILL.md",
+      "source": "wshobson/agents",
+      "sourceType": "github"
+    },
+    "typescript-magician": {
+      "commit": "80b0da77af6efaed18e8741d9905cac5b95ead08",
+      "computedHash": "61c5ae79e5591227fa87a34e7866d3ba9080414ca0f518054e7803b5914790b9",
+      "skillPath": "skills/typescript-magician/SKILL.md",
+      "source": "mcollina/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

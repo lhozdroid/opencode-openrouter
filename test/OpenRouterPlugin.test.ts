@@ -3,6 +3,14 @@ import type { Plugin } from "@opencode/plugin";
 import { OpenRouterPlugin } from "../src/subtype/OpenRouterPlugin";
 
 type ContextHook = (event: { agent: string; system: Array<{ type: string; text: string }> }) => void;
+type RetryHook = (event: {
+  sessionID: string;
+  agent: string;
+  model: { providerID: string; id: string; variant?: string };
+  error: { type: string; message: string; status?: number; response?: { body: string }; retryAfterMs?: number };
+  attempt: number;
+  decision: { retry: false } | { retry: true; delay: number };
+}) => Promise<void> | void;
 type Tool = {
   name: string;
   execute: (input: unknown, context: unknown) => Promise<{ content?: string }>;
@@ -15,9 +23,12 @@ type Tool = {
 function createFakeContext() {
   const agents = new Map<string, any>();
   let contextHook: ContextHook | undefined;
+  let retryHook: RetryHook | undefined;
   let tool: Tool | undefined;
   const sessions = new Map<string, any>();
   const interrupted: string[] = [];
+  const switchedModels: Array<{ sessionID: string; model: any }> = [];
+  const switchedAgents: Array<{ sessionID: string; agent: string }> = [];
 
   const ctx = {
     options: {
@@ -53,9 +64,12 @@ function createFakeContext() {
       }),
     },
     session: {
-      hook: async (name: string, callback: ContextHook) => {
+      hook: async (name: string, callback: ContextHook | RetryHook) => {
         if (name === "context") {
-          contextHook = callback;
+          contextHook = callback as ContextHook;
+        }
+        if (name === "retry") {
+          retryHook = callback as RetryHook;
         }
         return { dispose: async () => undefined };
       },
@@ -65,6 +79,12 @@ function createFakeContext() {
         return { interrupted: true };
       },
       update: async () => undefined,
+      switchModel: async (input: { sessionID: string; model: any }) => {
+        switchedModels.push(input);
+      },
+      switchAgent: async (input: { sessionID: string; agent: string }) => {
+        switchedAgents.push(input);
+      },
     },
     tool: {
       transform: async (callback: (editor: unknown) => void) => {
@@ -88,7 +108,17 @@ function createFakeContext() {
     },
   } as unknown as Plugin.Context;
 
-  return { ctx, agents, sessions, interrupted, getHook: () => contextHook, getTool: () => tool };
+  return {
+    ctx,
+    agents,
+    sessions,
+    interrupted,
+    switchedModels,
+    switchedAgents,
+    getHook: () => contextHook,
+    getRetryHook: () => retryHook,
+    getTool: () => tool,
+  };
 }
 
 describe("OpenRouterPlugin", () => {
@@ -96,14 +126,14 @@ describe("OpenRouterPlugin", () => {
     const fake = createFakeContext();
     await new OpenRouterPlugin().setup(fake.ctx);
 
-    const cheap = fake.agents.get("openai-gpt-mini");
+    const cheap = fake.agents.get("option-1");
     expect(cheap?.mode).toBe("subagent");
     expect(cheap?.name).toBe("openai/gpt-mini");
     expect(cheap?.model.providerID).toBe("openai");
     expect(cheap?.model.id).toBe("gpt-mini");
     expect(cheap?.model.variant).toBeUndefined();
 
-    const expensive = fake.agents.get("anthropic-claude-sonnet-high");
+    const expensive = fake.agents.get("option-2");
     expect(expensive?.name).toBe("anthropic/claude-sonnet:high");
     expect(expensive?.model.variant).toBe("high");
 
@@ -112,9 +142,9 @@ describe("OpenRouterPlugin", () => {
     const primaryEvent = { agent: "build", system: [] as Array<{ type: string; text: string }> };
     hook?.(primaryEvent);
     expect(primaryEvent.system).toHaveLength(1);
-    expect(primaryEvent.system[0]?.text).toContain("openai-gpt-mini");
+    expect(primaryEvent.system[0]?.text).toContain("option-1");
 
-    const subagentEvent = { agent: "openai-gpt-mini", system: [] as Array<{ type: string; text: string }> };
+    const subagentEvent = { agent: "option-1", system: [] as Array<{ type: string; text: string }> };
     hook?.(subagentEvent);
     expect(subagentEvent.system).toHaveLength(0);
 
@@ -125,7 +155,7 @@ describe("OpenRouterPlugin", () => {
     const fake = createFakeContext();
     await new OpenRouterPlugin().setup(fake.ctx);
     fake.sessions.set("parent", { id: "parent", agent: "build" });
-    fake.sessions.set("child", { id: "child", parentID: "parent", agent: "openai-gpt-mini" });
+    fake.sessions.set("child", { id: "child", parentID: "parent", agent: "option-1" });
     const tool = fake.getTool();
     const run = (sessionID: string) => tool?.execute({ sessionID }, {});
 
@@ -134,6 +164,36 @@ describe("OpenRouterPlugin", () => {
     const stopped = await run("child");
     expect(stopped?.content).toContain("Stopped routed subagent session child");
     expect(fake.interrupted).toEqual(["child"]);
+  });
+
+  test("retries a quota-failed routed session on the next cheapest route", async () => {
+    const fake = createFakeContext();
+    await new OpenRouterPlugin().setup(fake.ctx);
+    const retry = fake.getRetryHook();
+    expect(retry).toBeDefined();
+    const event = {
+      sessionID: "child",
+      agent: "option-1",
+      model: { providerID: "openai", id: "gpt-mini" },
+      error: { type: "provider.quota", message: "usage limit reached", status: 402 },
+      attempt: 1,
+      decision: { retry: false } as { retry: false } | { retry: true; delay: number },
+    };
+    await retry?.(event);
+    expect(event.decision).toEqual({ retry: true, delay: 0 });
+    expect(fake.switchedModels).toEqual([
+      { sessionID: "child", model: { providerID: "anthropic", id: "claude-sonnet", variant: "high" } },
+    ]);
+    expect(fake.switchedAgents).toEqual([{ sessionID: "child", agent: "option-2" }]);
+
+    const exhausted = {
+      ...event,
+      agent: "option-2",
+      decision: { retry: false } as { retry: false } | { retry: true; delay: number },
+    };
+    await retry?.(exhausted);
+    expect(exhausted.decision).toEqual({ retry: false });
+    expect(fake.switchedAgents).toHaveLength(1);
   });
 
   test("fails setup on invalid options", async () => {

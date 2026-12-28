@@ -112,7 +112,7 @@ Each model option registers a pinned OpenCode subagent:
 
 | Item | Format |
 | --- | --- |
-| Agent ID | `<provider>-<model>[-<effort>]` |
+| Agent ID | `option-<n>` (cheapest first) |
 | Display name | `<provider>/<model>[:<effort>]` |
 | Child session title | `<provider>/<model>[:<effort>] - <task description>` |
 
@@ -126,6 +126,11 @@ A `context` hook appends mandatory routing instructions to primary agents:
 4. Launch everything with OpenCode's native `subagent` tool.
 5. Stay non-blocking; use reports to start reviews and iterate.
 6. Steer a running subagent by following up with its `sessionID`.
+7. Let the plugin retry automatically when a routed model runs out of usage.
+
+### Automatic fallback
+
+When a routed subagent hits a quota, usage, rate-limit, or auth error, a `retry` hook switches the session to the next cheapest available option and retries the failed step without restarting the task. Options that fail are cooled down in memory so new work avoids them; provider-wide errors cool down every route from that provider until the cooldown expires.
 
 ### `route_stop` tool
 
@@ -147,9 +152,9 @@ pnpm test
 
 ```
 src/
-├── domain/   # config parsing, route agents, routing prompt
-├── type/     # shared model option type
-└── subtype/  # OpenCode adapters: agents, hooks, tools, events
+├── domain/   # config parsing, route agents/pool, failure policy, routing prompt
+├── type/     # shared model option and failure types
+└── subtype/  # OpenCode adapters: agents, hooks, tools, fallback, events
 ```
 
 ## License

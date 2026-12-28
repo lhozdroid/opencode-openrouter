@@ -27,22 +27,12 @@ export class RouteAgent {
    * Builds a route agent from a validated model option.
    *
    * @param option - Validated model option.
-   * @param usedIds - Agent IDs already assigned; updated with the new ID.
-   * @returns The route agent with a unique agent ID.
+   * @param position - Zero-based position in the cost-sorted model list.
+   * @returns The route agent with a neutral `option-<n>` agent ID.
    */
-  static fromOption(option: ModelOption, usedIds: Set<string>): RouteAgent {
+  static fromOption(option: ModelOption, position: number): RouteAgent {
     const label = `${option.provider}/${option.model}${option.effort ? `:${option.effort}` : ""}`;
-    const baseId = [RouteAgent.slug(option.provider), RouteAgent.slug(option.model), option.effort ? RouteAgent.slug(option.effort) : ""]
-      .filter((part) => part.length > 0)
-      .join("-");
-    let id = baseId;
-    let suffix = 2;
-    while (usedIds.has(id)) {
-      id = `${baseId}-${suffix}`;
-      suffix += 1;
-    }
-    usedIds.add(id);
-    return new RouteAgent(id, label, option.cost, option.provider, option.model, option.effort);
+    return new RouteAgent(`option-${position + 1}`, label, option.cost, option.provider, option.model, option.effort);
   }
 
   /**
@@ -87,18 +77,5 @@ export class RouteAgent {
       return task;
     }
     return `${prefix}${task.length > 0 ? task : "subagent task"}`;
-  }
-
-  /**
-   * Converts text into a lowercase kebab-case identifier fragment.
-   *
-   * @param value - Raw text such as a provider or model ID.
-   * @returns The slug fragment without leading or trailing hyphens.
-   */
-  private static slug(value: string): string {
-    return value
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "");
   }
 }

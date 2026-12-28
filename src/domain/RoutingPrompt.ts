@@ -28,6 +28,7 @@ export class RoutingPrompt {
       "4. Start every ready subtask at once with the subagent tool: pass the option's agent ID, a complete self-contained prompt, and a short description of the task only (no provider, model, effort, or dash).",
       "5. Do not block on the subagents. Stay free to continue the conversation with the user and follow their steering. To steer a running subagent, call subagent again with its sessionID. To stop one, call route_stop with its sessionID.",
       "6. Use each report as it arrives, start its review subtask, and fix or rerun work when a review finds issues.",
+      "7. If a routed subagent runs out of usage or is rate-limited, the plugin retries it automatically on the next cheapest available option; do not restart it yourself.",
       "",
       "Allowed options (cost rank 0 is cheapest, 1000 is most expensive):",
       ...this.agents.map((agent) => agent.promptLine),

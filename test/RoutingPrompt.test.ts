@@ -4,19 +4,18 @@ import { RoutingPrompt } from "../src/domain/RoutingPrompt";
 
 describe("RoutingPrompt", () => {
   test("lists allowed options in given order with their IDs and costs", () => {
-    const used = new Set<string>();
     const agents = [
-      RouteAgent.fromOption({ provider: "openai", model: "gpt-mini", cost: 100 }, used),
-      RouteAgent.fromOption({ provider: "anthropic", model: "claude-sonnet", effort: "high", cost: 400 }, used),
+      RouteAgent.fromOption({ provider: "openai", model: "gpt-mini", cost: 100 }, 0),
+      RouteAgent.fromOption({ provider: "anthropic", model: "claude-sonnet", effort: "high", cost: 400 }, 1),
     ];
     const text = new RoutingPrompt(agents).render();
-    expect(text.indexOf("openai-gpt-mini")).toBeLessThan(text.indexOf("anthropic-claude-sonnet-high"));
+    expect(text.indexOf("option-1")).toBeLessThan(text.indexOf("option-2"));
     expect(text).toContain("openai/gpt-mini — cost 100");
     expect(text).toContain("anthropic/claude-sonnet:high — cost 400");
   });
 
   test("includes the required routing rules", () => {
-    const agents = [RouteAgent.fromOption({ provider: "openai", model: "gpt-mini", cost: 100 }, new Set())];
+    const agents = [RouteAgent.fromOption({ provider: "openai", model: "gpt-mini", cost: 100 }, 0)];
     const text = new RoutingPrompt(agents).render();
     expect(text).toContain("question tool");
     expect(text).toContain("review subtask");

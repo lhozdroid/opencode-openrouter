@@ -1,17 +1,17 @@
 import { Plugin } from "@opencode/plugin";
-import type { RouteAgent } from "../domain/RouteAgent";
 import { RoutingPrompt } from "../domain/RoutingPrompt";
+import type { RoutePool } from "../domain/RoutePool";
 
 /**
  * Appends the routing instructions to primary-agent model requests.
  */
 export class ContextInstruction {
   /**
-   * Stores the route agents offered in the instructions.
+   * Stores the route pool used to list currently available options.
    *
-   * @param agents - Route agents ordered from cheapest to most expensive.
+   * @param pool - Shared route pool ordered from cheapest to most expensive.
    */
-  constructor(private readonly agents: readonly RouteAgent[]) {}
+  constructor(private readonly pool: RoutePool) {}
 
   /**
    * Installs a context hook that adds the routing prompt to primary agents only.
@@ -24,11 +24,11 @@ export class ContextInstruction {
     const primaryIds = new Set(
       listed.data.filter((agent) => agent.mode !== "subagent").map((agent) => agent.id as string),
     );
-    const prompt = new RoutingPrompt(this.agents).render();
     await ctx.session.hook("context", (event) => {
       if (!primaryIds.has(event.agent)) {
         return;
       }
+      const prompt = new RoutingPrompt(this.pool.available(Date.now())).render();
       event.system.push({ type: "text", text: prompt });
     });
   }

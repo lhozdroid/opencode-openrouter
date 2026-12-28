@@ -10,7 +10,7 @@ describe("RoutingPrompt", () => {
       RouteAgent.fromOption({ provider: "anthropic", model: "claude-sonnet", effort: "high", cost: 400 }, used),
     ];
     const text = new RoutingPrompt(agents).render();
-    expect(text.indexOf("route-openai-gpt-mini")).toBeLessThan(text.indexOf("route-anthropic-claude-sonnet-high"));
+    expect(text.indexOf("openai-gpt-mini")).toBeLessThan(text.indexOf("anthropic-claude-sonnet-high"));
     expect(text).toContain("openai/gpt-mini — cost 100");
     expect(text).toContain("anthropic/claude-sonnet:high — cost 400");
   });
@@ -21,7 +21,7 @@ describe("RoutingPrompt", () => {
     expect(text).toContain("question tool");
     expect(text).toContain("review subtask");
     expect(text).toContain("lowest cost rank");
-    expect(text).toContain("`<provider>/<model>[:<effort>] - <task description>`");
+    expect(text).toContain("short description of the task only");
     expect(text).toContain("route_stop");
     expect(text).toContain("Do not block");
   });

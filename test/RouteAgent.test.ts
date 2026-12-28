@@ -8,14 +8,14 @@ describe("RouteAgent", () => {
       new Set(),
     );
     expect(agent.label).toBe("openrouter/anthropic/claude-sonnet-5.5:high");
-    expect(agent.id).toBe("route-openrouter-anthropic-claude-sonnet-5-5-high");
+    expect(agent.id).toBe("openrouter-anthropic-claude-sonnet-5-5-high");
     expect(agent.modelRef).toEqual({ providerID: "openrouter", id: "anthropic/claude-sonnet-5.5", variant: "high" });
   });
 
   test("omits effort from label and model reference when absent", () => {
     const agent = RouteAgent.fromOption({ provider: "openai", model: "gpt-mini", cost: 100 }, new Set());
     expect(agent.label).toBe("openai/gpt-mini");
-    expect(agent.id).toBe("route-openai-gpt-mini");
+    expect(agent.id).toBe("openai-gpt-mini");
     expect(agent.modelRef).toEqual({ providerID: "openai", id: "gpt-mini" });
   });
 
@@ -23,8 +23,8 @@ describe("RouteAgent", () => {
     const used = new Set<string>();
     const first = RouteAgent.fromOption({ provider: "openai", model: "gpt-mini", cost: 1 }, used);
     const second = RouteAgent.fromOption({ provider: "openai", model: "gpt-mini", cost: 2 }, used);
-    expect(first.id).toBe("route-openai-gpt-mini");
-    expect(second.id).toBe("route-openai-gpt-mini-2");
+    expect(first.id).toBe("openai-gpt-mini");
+    expect(second.id).toBe("openai-gpt-mini-2");
   });
 
   test("formats child session titles without duplicating the label", () => {

@@ -32,7 +32,7 @@ export class RouteAgent {
    */
   static fromOption(option: ModelOption, usedIds: Set<string>): RouteAgent {
     const label = `${option.provider}/${option.model}${option.effort ? `:${option.effort}` : ""}`;
-    const baseId = ["route", RouteAgent.slug(option.provider), RouteAgent.slug(option.model), option.effort ? RouteAgent.slug(option.effort) : ""]
+    const baseId = [RouteAgent.slug(option.provider), RouteAgent.slug(option.model), option.effort ? RouteAgent.slug(option.effort) : ""]
       .filter((part) => part.length > 0)
       .join("-");
     let id = baseId;

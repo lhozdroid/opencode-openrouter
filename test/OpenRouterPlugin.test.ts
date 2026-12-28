@@ -96,14 +96,14 @@ describe("OpenRouterPlugin", () => {
     const fake = createFakeContext();
     await new OpenRouterPlugin().setup(fake.ctx);
 
-    const cheap = fake.agents.get("route-openai-gpt-mini");
+    const cheap = fake.agents.get("openai-gpt-mini");
     expect(cheap?.mode).toBe("subagent");
     expect(cheap?.name).toBe("openai/gpt-mini");
     expect(cheap?.model.providerID).toBe("openai");
     expect(cheap?.model.id).toBe("gpt-mini");
     expect(cheap?.model.variant).toBeUndefined();
 
-    const expensive = fake.agents.get("route-anthropic-claude-sonnet-high");
+    const expensive = fake.agents.get("anthropic-claude-sonnet-high");
     expect(expensive?.name).toBe("anthropic/claude-sonnet:high");
     expect(expensive?.model.variant).toBe("high");
 
@@ -112,9 +112,9 @@ describe("OpenRouterPlugin", () => {
     const primaryEvent = { agent: "build", system: [] as Array<{ type: string; text: string }> };
     hook?.(primaryEvent);
     expect(primaryEvent.system).toHaveLength(1);
-    expect(primaryEvent.system[0]?.text).toContain("route-openai-gpt-mini");
+    expect(primaryEvent.system[0]?.text).toContain("openai-gpt-mini");
 
-    const subagentEvent = { agent: "route-openai-gpt-mini", system: [] as Array<{ type: string; text: string }> };
+    const subagentEvent = { agent: "openai-gpt-mini", system: [] as Array<{ type: string; text: string }> };
     hook?.(subagentEvent);
     expect(subagentEvent.system).toHaveLength(0);
 
@@ -125,7 +125,7 @@ describe("OpenRouterPlugin", () => {
     const fake = createFakeContext();
     await new OpenRouterPlugin().setup(fake.ctx);
     fake.sessions.set("parent", { id: "parent", agent: "build" });
-    fake.sessions.set("child", { id: "child", parentID: "parent", agent: "route-openai-gpt-mini" });
+    fake.sessions.set("child", { id: "child", parentID: "parent", agent: "openai-gpt-mini" });
     const tool = fake.getTool();
     const run = (sessionID: string) => tool?.execute({ sessionID }, {});
 

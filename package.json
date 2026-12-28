@@ -1,6 +1,6 @@
 {
   "name": "openrouter",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "OpenCode V2 plugin that routes work through cost-ranked subagents",
   "license": "MIT",
   "keywords": [
@@ -10,6 +10,14 @@
     "subagents",
     "routing"
   ],
+  "homepage": "https://github.com/lhozdroid/opencode-openrouter#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lhozdroid/opencode-openrouter.git"
+  },
+  "bugs": {
+    "url": "https://github.com/lhozdroid/opencode-openrouter/issues"
+  },
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

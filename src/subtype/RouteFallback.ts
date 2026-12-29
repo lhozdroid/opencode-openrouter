@@ -1,6 +1,5 @@
 import { Plugin } from "@opencode/plugin";
 import { FailurePolicy } from "../domain/FailurePolicy";
-import type { RouteAgent } from "../domain/RouteAgent";
 import type { RoutePool } from "../domain/RoutePool";
 import type { RouteFailure } from "../type/RouteFailure";
 
@@ -75,33 +74,7 @@ export class RouteFallback {
       console.error(`openrouter: failed to switch session ${event.sessionID} to ${next.id}: ${message}`);
       return;
     }
-    await this.retitle(ctx, event.sessionID, failed, next);
     event.decision = { retry: true, delay: 0 };
-  }
-
-  /**
-   * Renames the child session to reflect its new route while keeping the task text.
-   *
-   * @param ctx - OpenCode plugin context.
-   * @param sessionID - Routed child session ID.
-   * @param failed - Route that was abandoned.
-   * @param next - Route that replaced it.
-   * @returns Resolves after the best-effort title update.
-   */
-  private async retitle(ctx: Plugin.Context, sessionID: string, failed: RouteAgent, next: RouteAgent): Promise<void> {
-    try {
-      const session = await ctx.session.get({ sessionID });
-      const title = session.title;
-      if (!title) {
-        return;
-      }
-      const prefix = `${failed.label} - `;
-      const task = title.startsWith(prefix) ? title.slice(prefix.length) : title;
-      await ctx.session.update({ sessionID, title: next.titleFor(task) });
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.error(`openrouter: failed to retitle session ${sessionID}: ${message}`);
-    }
   }
 
   /**

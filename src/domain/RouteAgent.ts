@@ -27,12 +27,11 @@ export class RouteAgent {
    * Builds a route agent from a validated model option.
    *
    * @param option - Validated model option.
-   * @param position - Zero-based position in the cost-sorted model list.
-   * @returns The route agent with a neutral `option-<n>` agent ID.
+   * @returns The route agent with its model label as the agent ID.
    */
-  static fromOption(option: ModelOption, position: number): RouteAgent {
+  static fromOption(option: ModelOption): RouteAgent {
     const label = `${option.provider}/${option.model}${option.effort ? `:${option.effort}` : ""}`;
-    return new RouteAgent(`option-${position + 1}`, label, option.cost, option.provider, option.model, option.effort);
+    return new RouteAgent(label, label, option.cost, option.provider, option.model, option.effort);
   }
 
   /**
@@ -61,21 +60,6 @@ export class RouteAgent {
    * @returns A single bullet line with agent ID, label, and cost rank.
    */
   get promptLine(): string {
-    return `- \`${this.id}\` — ${this.label} — cost ${this.cost}`;
-  }
-
-  /**
-   * Returns the child session title for a task, already prefixed with this route label.
-   *
-   * @param title - Current child session title or task description.
-   * @returns The title in `<label> - <task description>` form.
-   */
-  titleFor(title: string | undefined): string {
-    const prefix = `${this.label} - `;
-    const task = (title ?? "").trim().replace(/^Option \d+:\s*/i, "");
-    if (task.startsWith(prefix)) {
-      return task;
-    }
-    return `${prefix}${task.length > 0 ? task : "subagent task"}`;
+    return `- \`${this.id}\` — cost ${this.cost}`;
   }
 }

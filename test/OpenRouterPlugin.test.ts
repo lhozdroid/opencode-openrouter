@@ -29,6 +29,7 @@ function createFakeContext() {
   const interrupted: string[] = [];
   const switchedModels: Array<{ sessionID: string; model: any }> = [];
   const switchedAgents: Array<{ sessionID: string; agent: string }> = [];
+  const updatedSessions: unknown[] = [];
 
   const ctx = {
     options: {
@@ -78,7 +79,7 @@ function createFakeContext() {
         interrupted.push(sessionID);
         return { interrupted: true };
       },
-      update: async () => undefined,
+      update: async (input: unknown) => { updatedSessions.push(input); },
       switchModel: async (input: { sessionID: string; model: any }) => {
         switchedModels.push(input);
       },
@@ -115,6 +116,7 @@ function createFakeContext() {
     interrupted,
     switchedModels,
     switchedAgents,
+    updatedSessions,
     getHook: () => contextHook,
     getRetryHook: () => retryHook,
     getTool: () => tool,
@@ -126,14 +128,14 @@ describe("OpenRouterPlugin", () => {
     const fake = createFakeContext();
     await new OpenRouterPlugin().setup(fake.ctx);
 
-    const cheap = fake.agents.get("option-1");
+    const cheap = fake.agents.get("openai/gpt-mini");
     expect(cheap?.mode).toBe("subagent");
     expect(cheap?.name).toBe("openai/gpt-mini");
     expect(cheap?.model.providerID).toBe("openai");
     expect(cheap?.model.id).toBe("gpt-mini");
     expect(cheap?.model.variant).toBeUndefined();
 
-    const expensive = fake.agents.get("option-2");
+    const expensive = fake.agents.get("anthropic/claude-sonnet:high");
     expect(expensive?.name).toBe("anthropic/claude-sonnet:high");
     expect(expensive?.model.variant).toBe("high");
 
@@ -142,9 +144,9 @@ describe("OpenRouterPlugin", () => {
     const primaryEvent = { agent: "build", system: [] as Array<{ type: string; text: string }> };
     hook?.(primaryEvent);
     expect(primaryEvent.system).toHaveLength(1);
-    expect(primaryEvent.system[0]?.text).toContain("option-1");
+    expect(primaryEvent.system[0]?.text).toContain("openai/gpt-mini");
 
-    const subagentEvent = { agent: "option-1", system: [] as Array<{ type: string; text: string }> };
+    const subagentEvent = { agent: "openai/gpt-mini", system: [] as Array<{ type: string; text: string }> };
     hook?.(subagentEvent);
     expect(subagentEvent.system).toHaveLength(0);
 
@@ -155,7 +157,7 @@ describe("OpenRouterPlugin", () => {
     const fake = createFakeContext();
     await new OpenRouterPlugin().setup(fake.ctx);
     fake.sessions.set("parent", { id: "parent", agent: "build" });
-    fake.sessions.set("child", { id: "child", parentID: "parent", agent: "option-1" });
+    fake.sessions.set("child", { id: "child", parentID: "parent", agent: "openai/gpt-mini" });
     const tool = fake.getTool();
     const run = (sessionID: string) => tool?.execute({ sessionID }, {});
 
@@ -173,7 +175,7 @@ describe("OpenRouterPlugin", () => {
     expect(retry).toBeDefined();
     const event = {
       sessionID: "child",
-      agent: "option-1",
+      agent: "openai/gpt-mini",
       model: { providerID: "openai", id: "gpt-mini" },
       error: { type: "provider.quota", message: "usage limit reached", status: 402 },
       attempt: 1,
@@ -184,11 +186,12 @@ describe("OpenRouterPlugin", () => {
     expect(fake.switchedModels).toEqual([
       { sessionID: "child", model: { providerID: "anthropic", id: "claude-sonnet", variant: "high" } },
     ]);
-    expect(fake.switchedAgents).toEqual([{ sessionID: "child", agent: "option-2" }]);
+    expect(fake.switchedAgents).toEqual([{ sessionID: "child", agent: "anthropic/claude-sonnet:high" }]);
+    expect(fake.updatedSessions).toEqual([]);
 
     const exhausted = {
       ...event,
-      agent: "option-2",
+      agent: "anthropic/claude-sonnet:high",
       decision: { retry: false } as { retry: false } | { retry: true; delay: number },
     };
     await retry?.(exhausted);
@@ -200,5 +203,14 @@ describe("OpenRouterPlugin", () => {
     const fake = createFakeContext();
     (fake.ctx.options as { models: unknown }).models = [];
     await expect(new OpenRouterPlugin().setup(fake.ctx)).rejects.toThrow("non-empty array");
+  });
+
+  test("rejects duplicate route labels", async () => {
+    const fake = createFakeContext();
+    (fake.ctx.options as { models: unknown }).models = [
+      { provider: "openai", model: "gpt-mini", cost: 100 },
+      { provider: "openai", model: "gpt-mini", cost: 200 },
+    ];
+    await expect(new OpenRouterPlugin().setup(fake.ctx)).rejects.toThrow("unique provider/model/effort labels");
   });
 });

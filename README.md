@@ -63,7 +63,7 @@ Add the plugin with your allowed subagent models in `opencode.json(c)`:
 {
   "plugins": [
     {
-      "package": "github:lhozdroid/opencode-openrouter#v1.1.1",
+      "package": "github:lhozdroid/opencode-openrouter#v1.1.2",
       "options": {
         "models": [
           { "provider": "ollama-cloud", "model": "gemma4:31b", "cost": 100 },
@@ -78,7 +78,7 @@ Add the plugin with your allowed subagent models in `opencode.json(c)`:
 Or with the CLI, then add the `options` block to the generated entry:
 
 ```sh
-opencode plugin add github:lhozdroid/opencode-openrouter#v1.1.1
+opencode plugin add github:lhozdroid/opencode-openrouter#v1.1.2
 ```
 
 > `options.models` is required. Global config (`~/.config/opencode/opencode.jsonc`) makes the plugin available in every workspace.
@@ -112,9 +112,11 @@ Each model option registers a pinned OpenCode subagent:
 
 | Item | Format |
 | --- | --- |
-| Agent ID | `option-<n>` (cheapest first) |
+| Agent ID | `<provider>/<model>[:<effort>]` |
 | Display name | `<provider>/<model>[:<effort>]` |
-| Child session title | `<provider>/<model>[:<effort>] - <task description>` |
+| Child session title | Task description |
+
+Model option labels must be unique. The session picker prefixes the title with the agent ID.
 
 ### Routing behavior
 

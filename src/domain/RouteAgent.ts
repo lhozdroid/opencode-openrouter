@@ -72,7 +72,7 @@ export class RouteAgent {
    */
   titleFor(title: string | undefined): string {
     const prefix = `${this.label} - `;
-    const task = (title ?? "").trim();
+    const task = (title ?? "").trim().replace(/^Option \d+:\s*/i, "");
     if (task.startsWith(prefix)) {
       return task;
     }

@@ -1,6 +1,6 @@
 {
   "name": "openrouter",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "OpenCode V2 plugin that routes work through cost-ranked subagents",
   "license": "MIT",
   "keywords": [

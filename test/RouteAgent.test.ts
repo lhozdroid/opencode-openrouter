@@ -29,6 +29,10 @@ describe("RouteAgent", () => {
   test("formats child session titles without duplicating the label", () => {
     const agent = RouteAgent.fromOption({ provider: "openai", model: "gpt-mini", effort: "low", cost: 100 }, 0);
     expect(agent.titleFor("Fix the parser")).toBe("openai/gpt-mini:low - Fix the parser");
+    expect(agent.titleFor("Option 1: Fix the parser")).toBe("openai/gpt-mini:low - Fix the parser");
+    expect(agent.titleFor("Option 1: openai/gpt-mini:low - Fix the parser")).toBe("openai/gpt-mini:low - Fix the parser");
+    expect(agent.titleFor("Option 12: ")).toBe("openai/gpt-mini:low - subagent task");
+    expect(agent.titleFor("Fix Option 1: parser")).toBe("openai/gpt-mini:low - Fix Option 1: parser");
     expect(agent.titleFor("openai/gpt-mini:low - Fix the parser")).toBe("openai/gpt-mini:low - Fix the parser");
     expect(agent.titleFor(undefined)).toBe("openai/gpt-mini:low - subagent task");
   });
